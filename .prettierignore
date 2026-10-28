@@ -1,0 +1,7 @@
+node_modules
+.next
+.pnpm-store
+pnpm-lock.yaml
+docs/reference-brief.md
+src/types/database.ts
+work

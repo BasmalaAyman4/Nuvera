@@ -1,0 +1,22 @@
+export const permissions = [
+  'dashboard.view',
+  'products.view',
+  'products.create',
+  'products.update',
+  'products.delete',
+  'purchases.view',
+  'purchases.create',
+  'purchases.receive',
+  'inventory.view',
+  'inventory.adjust',
+  'orders.view',
+  'orders.update_status',
+  'payments.view_proof',
+  'payments.verify',
+  'discounts.manage',
+  'banners.manage',
+  'reports.view',
+  'users.manage',
+  'settings.manage',
+] as const;
+export type Permission = (typeof permissions)[number];
