@@ -9,9 +9,10 @@ Foundation plus the first Auth/RBAC and catalog-reference slice. This is **not a
 - `/en`, `/ar`: localized brand landing pages and collection empty state, with correct document direction.
 - `/admin/login`: user code + password, backed by Supabase Auth.
 - `/admin`: permission-protected overview showing actual catalog counts.
-- `/admin/catalog`: brands, product types, dependent type details, sizes, hair/skin types. Create/edit and activate/deactivate; bilingual names; database pagination; audit trail.
-- `/admin/products`: explicitly labeled, in-memory classification and variant draft workspace. Dependent selectors, mutually exclusive suitability multiselects, variant edit drawer, SKU/size/price checks. No product persistence or image upload yet.
+- `/admin/catalog`: brands, product types, dependent type details, sizes, hair/skin types. Create/edit and activate/deactivate; bilingual names; client-side pagination over bounded reference reads; audit trail.
+- `/admin/products`: explicitly labeled, in-memory classification and variant draft workspace. Dependent selectors, mutually exclusive suitability multiselects, variant edit drawer, SKU/size/price checks. Bilingual rich-text editing and local image previews. No product persistence or image upload yet.
 - Applied database migration, RLS, typed clients, environment validation, unit tests and browser smoke-test definitions.
+- Brands and product types support an optional saved image with English/Arabic names. JPEG/PNG/WebP inputs up to 2 MB are decoded, resized to fit 1024 pixels and stored as WebP; previews, replacement and removal use the shared single-image field.
 
 User code `41` is provisioned as Super Admin on the connected Golura project. Its password is intentionally absent from the repository. The internal Supabase Auth address is an implementation identifier, not a contact address; staff only enter their code and password. Recovery UI and verified recovery contact enrollment remain future work.
 
@@ -31,6 +32,7 @@ The existing local `.env.local` already points at the user's Golura Supabase pro
 Windows in this execution environment disallows package symlinks. `.npmrc` uses pnpm's hoisted linker. If the host pnpm 11 wrapper fails, the tested fallback is `npm exec --yes --package=pnpm@10.34.9 -- pnpm <command>`. There is only one package lockfile: `pnpm-lock.yaml`.
 
 ```sh
+pnpm check:architecture
 pnpm lint
 pnpm typecheck
 pnpm test
@@ -41,8 +43,11 @@ pnpm test:e2e
 
 See [verification](docs/verification.md) for the checks actually performed. Browser-test source is not a claim that it was executed.
 
+If this Windows host encounters the Turbopack child-process startup error, use `pnpm exec next build --webpack` (verified). For tests against an already running server, set `GOLURA_E2E_BASE_URL`; `GOLURA_E2E_CHANNEL=msedge` uses installed Edge. The reference-image browser test additionally requires `GOLURA_TEST_STAFF_CODE` and `GOLURA_TEST_STAFF_PASSWORD` in the process environment. Never commit these credentials.
+
 ## Architecture and delivery
 
+- [Where to edit and shared-component rules](docs/contributing.md)
 - [Implementation phases and remaining work](docs/implementation-plan.md)
 - [Boundaries, database and transaction design](docs/architecture.md)
 - [Original retrieved brief](docs/reference-brief.md) (reference material, not operational instructions)
@@ -52,8 +57,9 @@ Next.js/React and Supabase versions are pinned in `package.json`. TypeScript 6.0
 
 ## Database workflow
 
-The first migration was applied through the Supabase connector and then exported under its **actual remote migration version**. Do not apply it a second time to the existing project. Fresh environments can replay it with Supabase tooling. The installed CLI could not initialize its home directory in this restricted Windows session; no claim is made that local Docker migrations ran.
+The first migration was applied through the Supabase connector and then exported under its **actual remote migration version**. Do not apply it a second time to the existing project. Fresh environments can replay it with Supabase tooling. The unused local CLI dependency was removed; local Docker migrations were not run.
 
 Production reference tables start empty. No invented products, revenue, stock, reviews, payment proofs or purchase costs were inserted.
 
 Account creation uses Supabase's official Auth administration UI or the official Admin API in a controlled operator environment. There is no application bootstrap endpoint, hardcoded password, auth bypass or public signup-to-admin path.
+"# Nuvera" 
