@@ -1,11 +1,9 @@
 import { redirect } from 'next/navigation';
-import { PageHeader } from '@/components/shared/page-header';
 import {
   requirePermission,
   getPermissions,
 } from '@/features/access-control/server';
 import {
-  referenceModules,
   referenceModuleSchema,
   type ReferenceModule,
 } from '@/features/catalog/reference';
@@ -36,12 +34,6 @@ export default async function Page({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        eyebrow={`CATALOG SETUP / ${referenceModules[selectedModule].toUpperCase()}`}
-        title={referenceModules[selectedModule]}
-        description={`Manage ${referenceModules[selectedModule].toLowerCase()} individually in dedicated views.`}
-      />
-
       <ReferenceManager
         key={selectedModule}
         module={selectedModule}

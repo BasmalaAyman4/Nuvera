@@ -1,14 +1,25 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Plus, Pencil, CheckCircle2, XCircle } from 'lucide-react';
+import { Plus, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { Modal } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { FormField } from '@/components/forms/form-field';
+import { SingleImageField } from '@/components/forms/single-image-field';
+import {
+  supportsReferenceImage,
+  referenceImageUrl,
+  referenceImageMaxBytes,
+  referenceImageTypes,
+} from '../reference-image';
 import { Input } from '@/components/ui/input';
 import { SearchableSelect } from '@/components/forms/searchable-select';
 import { DataTable, type ColumnDef } from '@/components/shared/data-table';
+import { PageHeader } from '@/components/shared/page-header';
 import { saveReference, toggleReference } from '../actions';
 import {
   referenceModules,
@@ -33,11 +44,16 @@ export function ReferenceManager({
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Reference | undefined>();
   const [parent, setParent] = useState('');
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [removeImage, setRemoveImage] = useState(false);
+  const hasImage = supportsReferenceImage(module);
   const [pending, startTransition] = useTransition();
 
   function edit(row?: Reference) {
     setEditing(row);
     setParent(row?.product_type_id ?? '');
+    setImageFile(null);
+    setRemoveImage(false);
     setOpen(true);
   }
 
@@ -46,6 +62,29 @@ export function ReferenceManager({
 
   // Table columns definition for DataTable
   const columns: ColumnDef<Reference>[] = [
+    ...(hasImage
+      ? [
+          {
+            id: 'image',
+            header: 'Image',
+            cell: (row: Reference) => {
+              const url = referenceImageUrl(row.image_path);
+              return url ? (
+                <Image
+                  src={url}
+                  alt={row.name_en}
+                  width={48}
+                  height={48}
+                  unoptimized
+                  className="h-12 w-12 rounded-lg border border-border bg-white object-contain"
+                />
+              ) : (
+                <span className="text-xs text-muted-foreground">No image</span>
+              );
+            },
+          },
+        ]
+      : []),
     {
       id: 'name_en',
       header: 'English Name',
@@ -61,7 +100,11 @@ export function ReferenceManager({
       accessorKey: 'name_ar',
       sortable: true,
       cell: (row) => (
-        <span className="text-foreground font-medium font-arabic" lang="ar" dir="rtl">
+        <span
+          className="text-foreground font-medium font-arabic"
+          lang="ar"
+          dir="rtl"
+        >
           {row.name_ar}
         </span>
       ),
@@ -86,25 +129,7 @@ export function ReferenceManager({
       header: 'Status',
       accessorKey: 'is_active',
       sortable: true,
-      cell: (row) => (
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-            row.is_active
-              ? 'bg-primary/10 text-primary border border-primary/20'
-              : 'bg-muted text-muted-foreground'
-          }`}
-        >
-          {row.is_active ? (
-            <>
-              <CheckCircle2 size={12} /> Active
-            </>
-          ) : (
-            <>
-              <XCircle size={12} /> Inactive
-            </>
-          )}
-        </span>
-      ),
+      cell: (row) => <StatusBadge active={row.is_active} />,
     },
     {
       id: 'actions',
@@ -114,15 +139,17 @@ export function ReferenceManager({
         if (!canUpdate) return null;
         return (
           <div className="flex items-center justify-end gap-2">
-            <button
+            <Button
+              variant="unstyled"
               type="button"
               onClick={() => edit(row)}
               className="rounded-lg p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
               title={`Edit ${row.name_en}`}
             >
               <Pencil size={15} />
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="unstyled"
               type="button"
               disabled={pending}
               onClick={() =>
@@ -152,7 +179,7 @@ export function ReferenceManager({
               }`}
             >
               {row.is_active ? 'Deactivate' : 'Activate'}
-            </button>
+            </Button>
           </div>
         );
       },
@@ -161,25 +188,22 @@ export function ReferenceManager({
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-bold tracking-tight">
-            {referenceModules[module]}
-          </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Manage your store&apos;s {referenceModules[module].toLowerCase()}.
-          </p>
-        </div>
-        {canCreate && (
-          <Button
-            onClick={() => edit()}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-xs"
-          >
-            <Plus size={16} />
-            Add {referenceModules[module].slice(0, -1)}
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        eyebrow={`CATALOG SETUP / ${referenceModules[module].toUpperCase()}`}
+        title={referenceModules[module]}
+        description={`Manage ${referenceModules[module].toLowerCase()} individually in dedicated views.`}
+        action={
+          canCreate ? (
+            <Button
+              onClick={() => edit()}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-xs"
+            >
+              <Plus size={16} />
+              Add {referenceModules[module].slice(0, -1)}
+            </Button>
+          ) : undefined
+        }
+      />
 
       {/* Shared DataTable component */}
       <DataTable
@@ -207,17 +231,23 @@ export function ReferenceManager({
           action={(form) =>
             startTransition(async () => {
               try {
-                const result = await saveReference({
-                  module,
-                  id: editing?.id,
-                  data: {
-                    name_en: form.get('name_en'),
-                    name_ar: form.get('name_ar'),
-                    ...(module === 'product_type_details'
-                      ? { product_type_id: parent }
-                      : {}),
+                const media = new FormData();
+                if (imageFile) media.set('image', imageFile);
+                const result = await saveReference(
+                  {
+                    module,
+                    id: editing?.id,
+                    removeImage,
+                    data: {
+                      name_en: form.get('name_en'),
+                      name_ar: form.get('name_ar'),
+                      ...(module === 'product_type_details'
+                        ? { product_type_id: parent }
+                        : {}),
+                    },
                   },
-                });
+                  media,
+                );
                 if (result.error) toast.error(result.error);
                 else {
                   toast.success('Record saved successfully.');
@@ -232,35 +262,40 @@ export function ReferenceManager({
             })
           }
         >
-          <label className="block space-y-1.5 text-sm font-medium text-foreground">
-            <span>
-              English Name <span className="text-primary">*</span>
-            </span>
-            <Input
-              name="name_en"
-              defaultValue={editing?.name_en}
-              required
-              maxLength={120}
-              placeholder="e.g. Starville, 100ml, Hair Serum"
-              className="rounded-xl border-border focus:border-primary focus:ring-primary/20"
+          {hasImage && (
+            <SingleImageField
+              label={module === 'brands' ? 'Brand image' : 'Product type image'}
+              currentUrl={referenceImageUrl(editing?.image_path)}
+              file={imageFile}
+              removed={removeImage}
+              onChange={(file, removed) => {
+                setImageFile(file);
+                setRemoveImage(removed);
+              }}
+              disabled={pending}
+              maxBytes={referenceImageMaxBytes}
+              accept={referenceImageTypes}
             />
-          </label>
-
-          <label className="block space-y-1.5 text-sm font-medium text-foreground font-arabic">
-            <span>
-              Arabic Name <span className="text-primary">*</span>
-            </span>
-            <Input
-              name="name_ar"
-              defaultValue={editing?.name_ar}
+          )}
+          {(['en', 'ar'] as const).map((locale) => (
+            <FormField
+              key={locale}
+              label={locale === 'en' ? 'English name' : 'Arabic name'}
               required
-              maxLength={120}
-              dir="rtl"
-              lang="ar"
-              placeholder="مثال: ستارفيل، 100 مل، سيروم شعر"
-              className="rounded-xl border-border focus:border-primary focus:ring-primary/20 font-arabic"
-            />
-          </label>
+            >
+              {(props) => (
+                <Input
+                  {...props}
+                  name={`name_${locale}`}
+                  defaultValue={editing?.[`name_${locale}`]}
+                  required
+                  maxLength={120}
+                  lang={locale}
+                  dir={locale === 'ar' ? 'rtl' : 'ltr'}
+                />
+              )}
+            </FormField>
+          ))}
 
           {module === 'product_type_details' && (
             <SearchableSelect

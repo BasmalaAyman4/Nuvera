@@ -18,6 +18,8 @@ RLS is enabled on every created public table. Explicit grants are separate from 
 
 ## Migrations and future normalized model
 
+Reference images use the public `catalog-reference-images` Storage bucket, intended only for public brand/type artwork. The database stores a constrained object path, never a browser-submitted URL. Live staff permissions gate uploads and reference mutations; files are decoded with a 16-megapixel limit, resized and re-encoded without source metadata. Each replacement gets a new path to avoid stale cached images. A failed database save attempts to remove only its new unattached upload. Replaced/removed historical files are retained; periodic orphan reconciliation remains planned, including failures caused by an interrupted request. Proofs and customer uploads must use separate private storage.
+
 Foundation migration: roles, permissions, role_permissions, user_roles, staff_accounts, audit_logs, brands, product_types, product_type_details, sizes, hair_types, skin_types.
 
 Next catalog migration: products → brand + type_detail (derive type through detail); product_variants → product + size; variant-specific product_images; exclusive product suitability and normalized hair/skin joins. Enforce case-insensitive SKU uniqueness, product/size uniqueness, nonnegative prices and one primary image per variant. Use transactional services or deferred constraints for cross-table suitability consistency.
@@ -45,4 +47,4 @@ Marketing migration: discounts, typed discount targets with valid FKs, shipping 
 - https://supabase.com/docs/guides/auth/password-security
 - https://supabase.com/changelog
 
-Foundation optimizations are structural (server rendering, bounded reference pagination, indexed parent/role joins, no public cost fields), not benchmark claims.
+Foundation optimizations are structural (server rendering, bounded reference reads, indexed parent/role joins, no public cost fields), not benchmark claims.

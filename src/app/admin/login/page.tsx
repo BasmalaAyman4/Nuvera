@@ -23,7 +23,7 @@ export default function Page() {
           <p className="mb-5 text-xs tracking-[.25em] text-peach font-semibold uppercase">
             Behind Every Daily Glow
           </p>
-          <h1 className="serif max-w-lg text-6xl leading-tight font-serif text-cream">
+          <h1 className="max-w-lg text-6xl leading-tight font-sans text-cream">
             A little care.
             <br />
             Beautifully managed.
@@ -37,7 +37,7 @@ export default function Page() {
           strokeWidth={0.6}
         />
         <p className="text-xs text-cream/70 tracking-widest uppercase">
-          Golura Studio · Your Daily Glow
+          Nuvera Studio · Your Daily Glow
         </p>
       </section>
 

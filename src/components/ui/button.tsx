@@ -10,6 +10,7 @@ const buttonVariants = cva(
         default: 'bg-primary text-primary-foreground hover:bg-primary/90',
         outline: 'border border-border bg-white hover:bg-muted',
         ghost: 'hover:bg-muted',
+        unstyled: '',
       },
     },
     defaultVariants: { variant: 'default' },
@@ -24,6 +25,15 @@ export function Button({
   VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
   const Comp = asChild ? Slot : 'button';
   return (
-    <Comp className={cn(buttonVariants({ variant }), className)} {...props} />
+    <Comp
+      type={asChild ? undefined : 'button'}
+      className={cn(
+        variant === 'unstyled'
+          ? 'focus-visible:outline-2 focus-visible:outline-offset-4 disabled:pointer-events-none disabled:opacity-50'
+          : buttonVariants({ variant }),
+        className,
+      )}
+      {...props}
+    />
   );
 }

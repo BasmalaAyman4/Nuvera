@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
@@ -209,7 +210,8 @@ export function DataTable<T extends { id?: string | number }>({
               className="w-full rounded-xl border border-border bg-white pl-9 pr-8 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden focus:ring-2 focus:ring-primary/20 transition-all"
             />
             {search && (
-              <button
+              <Button
+                variant="unstyled"
                 type="button"
                 onClick={() => {
                   setSearch('');
@@ -218,14 +220,15 @@ export function DataTable<T extends { id?: string | number }>({
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5"
               >
                 <X size={14} />
-              </button>
+              </Button>
             )}
           </div>
 
           {/* Select Category Filter */}
           {categoryFilterOptions && categoryFilterOptions.length > 0 && (
             <div className="relative" ref={filterMenuRef}>
-              <button
+              <Button
+                variant="unstyled"
                 type="button"
                 onClick={() => setShowFilterMenu(!showFilterMenu)}
                 className="flex items-center gap-2 rounded-xl border border-border bg-white px-3.5 py-2 text-sm text-foreground hover:border-primary/50 transition-all"
@@ -239,11 +242,12 @@ export function DataTable<T extends { id?: string | number }>({
                     : categoryFilterPlaceholder}
                 </span>
                 <ChevronDown size={14} className="text-muted-foreground" />
-              </button>
+              </Button>
 
               {showFilterMenu && (
                 <div className="absolute left-0 z-50 mt-1.5 w-48 rounded-xl border border-border bg-white p-1.5 shadow-xl animate-in fade-in-50 zoom-in-95">
-                  <button
+                  <Button
+                    variant="unstyled"
                     type="button"
                     onClick={() => {
                       setSelectedCategory('');
@@ -258,9 +262,10 @@ export function DataTable<T extends { id?: string | number }>({
                     )}
                   >
                     All categories
-                  </button>
+                  </Button>
                   {categoryFilterOptions.map((opt) => (
-                    <button
+                    <Button
+                      variant="unstyled"
                       key={opt.value}
                       type="button"
                       onClick={() => {
@@ -276,7 +281,7 @@ export function DataTable<T extends { id?: string | number }>({
                       )}
                     >
                       {opt.label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               )}
@@ -286,7 +291,8 @@ export function DataTable<T extends { id?: string | number }>({
 
         {/* Columns Toggle Button matching Image 1: [Columns 7/7] */}
         <div className="relative self-end sm:self-auto" ref={columnMenuRef}>
-          <button
+          <Button
+            variant="unstyled"
             type="button"
             onClick={() => setShowColumnMenu(!showColumnMenu)}
             className="flex items-center gap-2 rounded-xl border border-border bg-white px-3.5 py-2 text-sm font-medium text-foreground hover:border-primary/50 transition-all shadow-2xs"
@@ -296,7 +302,7 @@ export function DataTable<T extends { id?: string | number }>({
             <span className="rounded-md bg-blush/40 text-primary border border-blush px-1.5 py-0.2 text-xs font-semibold">
               {activeColumnsCount}/{columns.length}
             </span>
-          </button>
+          </Button>
 
           {showColumnMenu && (
             <div className="absolute right-0 z-50 mt-1.5 w-52 rounded-2xl border border-border bg-white p-2.5 shadow-xl animate-in fade-in-50 zoom-in-95">
@@ -352,8 +358,7 @@ export function DataTable<T extends { id?: string | number }>({
                           'px-4 py-3.5 transition-colors whitespace-nowrap',
                           column.align === 'center' && 'text-center',
                           column.align === 'right' && 'text-right',
-                          column.sortable &&
-                            'cursor-pointer hover:bg-blush/40',
+                          column.sortable && 'cursor-pointer hover:bg-blush/40',
                           column.className,
                         )}
                       >
@@ -477,7 +482,8 @@ export function DataTable<T extends { id?: string | number }>({
 
           {/* Page navigation buttons: < 1 2 3 4 > with active brand circle */}
           <div className="flex items-center gap-1">
-            <button
+            <Button
+              variant="unstyled"
               type="button"
               disabled={safeCurrentPage <= 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
@@ -485,7 +491,7 @@ export function DataTable<T extends { id?: string | number }>({
               className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors"
             >
               <ChevronLeft size={16} />
-            </button>
+            </Button>
 
             {/* Render page numbers */}
             {Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => {
@@ -496,7 +502,8 @@ export function DataTable<T extends { id?: string | number }>({
                 (pg >= safeCurrentPage - 1 && pg <= safeCurrentPage + 1)
               ) {
                 return (
-                  <button
+                  <Button
+                    variant="unstyled"
                     key={pg}
                     type="button"
                     onClick={() => setCurrentPage(pg)}
@@ -509,7 +516,7 @@ export function DataTable<T extends { id?: string | number }>({
                     )}
                   >
                     {pg}
-                  </button>
+                  </Button>
                 );
               } else if (
                 pg === safeCurrentPage - 2 ||
@@ -524,7 +531,8 @@ export function DataTable<T extends { id?: string | number }>({
               return null;
             })}
 
-            <button
+            <Button
+              variant="unstyled"
               type="button"
               disabled={safeCurrentPage >= totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
@@ -532,7 +540,7 @@ export function DataTable<T extends { id?: string | number }>({
               className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-30 disabled:pointer-events-none transition-colors"
             >
               <ChevronRight size={16} />
-            </button>
+            </Button>
           </div>
         </div>
       </div>

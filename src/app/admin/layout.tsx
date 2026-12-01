@@ -1,6 +1,6 @@
 import '@/app/globals.css';
 import { Toaster } from 'sonner';
-import { fontSans, fontArabic, fontSerif } from '@/lib/fonts';
+import { fontSans, fontArabic } from '@/lib/fonts';
 
 export const metadata = {
   title: 'Golura Studio — Admin Dashboard',
@@ -13,7 +13,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html
       lang="en"
       dir="ltr"
-      className={`${fontSans.variable} ${fontArabic.variable} ${fontSerif.variable}`}
+      className={`${fontSans.variable} ${fontArabic.variable}`}
     >
       <body className="font-sans antialiased bg-background text-foreground">
         {children}

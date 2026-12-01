@@ -27,62 +27,62 @@
   --color-peach: var(--peach);
   --color-gold: var(--gold);
 
-  --font-sans: var(--font-sans), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-arabic: var(--font-arabic), 'Cairo', system-ui, -apple-system, sans-serif;
-  --font-serif: var(--font-serif), 'Playfair Display', Georgia, serif;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-arabic: var(--font-cairo), system-ui, sans-serif;
 }
 
-* {
-  box-sizing: border-box;
+@theme {
+  --animate-hero-product: hero-product 0.65s cubic-bezier(0.2, 0.65, 0.3, 1)
+    both;
+  --animate-hero-copy: hero-copy 0.55s ease both;
+  @keyframes hero-product {
+    from {
+      opacity: 0;
+      transform: translateY(-50px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes hero-copy {
+    from {
+      opacity: 0;
+      transform: translateX(40px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
 }
 
-body {
-  margin: 0;
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-}
-
-/* Modern Arabic Typography */
-[lang='ar'],
-[dir='rtl'] {
-  font-family: var(--font-arabic), 'Cairo', system-ui, -apple-system, sans-serif;
-}
-
-/* Luxury Editorial Serif Headings */
-h1.serif,
-h2.serif,
-h3.serif,
-.brand {
-  font-family: var(--font-serif), 'Playfair Display', Georgia, serif;
-}
-
-button,
-a,
-input,
-select,
-textarea {
-  touch-action: manipulation;
-}
-
-button {
-  cursor: pointer;
-}
-
-a {
-  text-decoration: none;
-}
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 3px;
-}
-
-::selection {
-  background: var(--blush);
-  color: var(--foreground);
+@layer base {
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  [lang='ar'],
+  [dir='rtl'] {
+    @apply font-arabic;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    @apply touch-manipulation;
+  }
+  button {
+    @apply cursor-pointer;
+  }
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    @apply outline-2 outline-offset-[3px] outline-primary;
+  }
+  ::selection {
+    @apply bg-blush text-foreground;
+  }
 }

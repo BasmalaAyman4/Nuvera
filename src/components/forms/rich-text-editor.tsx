@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useState, useRef, useEffect } from 'react';
 import {
@@ -25,6 +26,7 @@ import {
   Minimize2,
   ChevronDown,
 } from 'lucide-react';
+import DOMPurify from 'dompurify';
 import { cn } from '@/lib/utils';
 
 export interface RichTextEditorProps {
@@ -35,7 +37,7 @@ export interface RichTextEditorProps {
   placeholder?: string;
   dir?: 'ltr' | 'rtl';
   className?: string;
-  minHeight?: string;
+  contentClassName?: string;
 }
 
 export function RichTextEditor({
@@ -46,11 +48,13 @@ export function RichTextEditor({
   placeholder = 'Write something...',
   dir = 'ltr',
   className,
-  minHeight = '140px',
+  contentClassName,
 }: RichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [activeFormats, setActiveFormats] = useState<Record<string, boolean>>({});
+  const [activeFormats, setActiveFormats] = useState<Record<string, boolean>>(
+    {},
+  );
   const [showColorPicker, setShowColorPicker] = useState(false);
   const [showHeadingMenu, setShowHeadingMenu] = useState(false);
 
@@ -58,19 +62,26 @@ export function RichTextEditor({
   useEffect(() => {
     if (editorRef.current && editorRef.current.innerHTML !== value) {
       if (value === '' && editorRef.current.innerHTML === '<br>') return;
-      editorRef.current.innerHTML = value || '';
+      editorRef.current.innerHTML = DOMPurify.sanitize(value || '', {
+        USE_PROFILES: { html: true },
+      });
     }
   }, [value]);
 
   const handleInput = () => {
     if (editorRef.current) {
-      const html = editorRef.current.innerHTML;
+      const html = DOMPurify.sanitize(editorRef.current.innerHTML, {
+        USE_PROFILES: { html: true },
+      });
       onChange(html === '<br>' ? '' : html);
       updateActiveFormats();
     }
   };
 
-  const executeCommand = (command: string, arg: string | undefined = undefined) => {
+  const executeCommand = (
+    command: string,
+    arg: string | undefined = undefined,
+  ) => {
     if (typeof document !== 'undefined') {
       editorRef.current?.focus();
       document.execCommand(command, false, arg);
@@ -93,14 +104,14 @@ export function RichTextEditor({
 
   // Color palette matching brand tokens
   const colors = [
-    '#28352b', // Deep organic green (foreground)
-    '#5b6f57', // Sage green (primary)
-    '#d4af37', // Gold
-    '#ffc9a7', // Peach
-    '#c26d75', // Dark Blush
-    '#16a34a', // Emerald
-    '#2563eb', // Blue
-    '#657060', // Muted green
+    { value: '#28352b', className: 'bg-foreground' }, // Deep organic green (foreground)
+    { value: '#5b6f57', className: 'bg-primary' }, // Sage green (primary)
+    { value: '#d4af37', className: 'bg-gold' }, // Gold
+    { value: '#ffc9a7', className: 'bg-peach' }, // Peach
+    { value: '#c26d75', className: 'bg-[#c26d75]' }, // Dark Blush
+    { value: '#16a34a', className: 'bg-[#16a34a]' }, // Emerald
+    { value: '#2563eb', className: 'bg-[#2563eb]' }, // Blue
+    { value: '#657060', className: 'bg-muted-foreground' }, // Muted green
   ];
 
   return (
@@ -115,7 +126,8 @@ export function RichTextEditor({
     >
       <div className="flex items-center justify-between">
         <label className="block text-sm font-medium text-foreground">
-          {label} {required && <span className="text-primary font-bold">*</span>}
+          {label}{' '}
+          {required && <span className="text-primary font-bold">*</span>}
         </label>
         {dir === 'rtl' && (
           <span className="text-[11px] font-medium text-muted-foreground bg-muted rounded px-1.5 py-0.5">
@@ -133,7 +145,8 @@ export function RichTextEditor({
         {/* Toolbar matching Image 2 */}
         <div className="border-b border-border bg-muted/40 px-2 py-1.5 text-muted-foreground flex flex-wrap items-center gap-0.5 select-none text-xs">
           {/* Format Group */}
-          <button
+          <Button
+            variant="unstyled"
             type="button"
             title="Bold"
             onClick={() => executeCommand('bold')}
@@ -143,8 +156,9 @@ export function RichTextEditor({
             )}
           >
             <Bold size={15} />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="unstyled"
             type="button"
             title="Italic"
             onClick={() => executeCommand('italic')}
@@ -154,8 +168,9 @@ export function RichTextEditor({
             )}
           >
             <Italic size={15} />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="unstyled"
             type="button"
             title="Underline"
             onClick={() => executeCommand('underline')}
@@ -165,8 +180,9 @@ export function RichTextEditor({
             )}
           >
             <Underline size={15} />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="unstyled"
             type="button"
             title="Strikethrough"
             onClick={() => executeCommand('strikeThrough')}
@@ -176,12 +192,13 @@ export function RichTextEditor({
             )}
           >
             <Strikethrough size={15} />
-          </button>
+          </Button>
 
           <span className="mx-1 h-4 w-px bg-border" />
 
           {/* Lists */}
-          <button
+          <Button
+            variant="unstyled"
             type="button"
             title="Bullet list"
             onClick={() => executeCommand('insertUnorderedList')}
@@ -192,8 +209,9 @@ export function RichTextEditor({
           >
             <List size={15} />
             <ChevronDown size={11} className="text-muted-foreground" />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="unstyled"
             type="button"
             title="Numbered list"
             onClick={() => executeCommand('insertOrderedList')}
@@ -204,33 +222,36 @@ export function RichTextEditor({
           >
             <ListOrdered size={15} />
             <ChevronDown size={11} className="text-muted-foreground" />
-          </button>
+          </Button>
 
           <span className="mx-1 h-4 w-px bg-border" />
 
           {/* Indent / Outdent */}
-          <button
+          <Button
+            variant="unstyled"
             type="button"
             title="Outdent"
             onClick={() => executeCommand('outdent')}
             className="p-1.5 rounded-lg hover:bg-muted transition-colors"
           >
             <Outdent size={15} />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="unstyled"
             type="button"
             title="Indent"
             onClick={() => executeCommand('indent')}
             className="p-1.5 rounded-lg hover:bg-muted transition-colors"
           >
             <Indent size={15} />
-          </button>
+          </Button>
 
           <span className="mx-1 h-4 w-px bg-border" />
 
           {/* Text Color Dropdown */}
           <div className="relative">
-            <button
+            <Button
+              variant="unstyled"
               type="button"
               title="Text Color"
               onClick={() => setShowColorPicker(!showColorPicker)}
@@ -238,19 +259,23 @@ export function RichTextEditor({
             >
               <span className="text-foreground text-xs">A</span>
               <ChevronDown size={11} className="text-muted-foreground" />
-            </button>
+            </Button>
             {showColorPicker && (
               <div className="absolute left-0 z-50 mt-1 flex gap-1 rounded-xl border border-border bg-white p-2 shadow-lg">
                 {colors.map((c) => (
-                  <button
-                    key={c}
+                  <Button
+                    variant="unstyled"
+                    key={c.value}
                     type="button"
                     onClick={() => {
-                      executeCommand('foreColor', c);
+                      executeCommand('foreColor', c.value);
                       setShowColorPicker(false);
                     }}
-                    className="h-5 w-5 rounded-md border border-border transition-transform hover:scale-110"
-                    style={{ backgroundColor: c }}
+                    aria-label={`Text color ${c.value}`}
+                    className={cn(
+                      'h-5 w-5 rounded-md border border-border transition-transform hover:scale-110',
+                      c.className,
+                    )}
                   />
                 ))}
               </div>
@@ -259,18 +284,20 @@ export function RichTextEditor({
 
           {/* Paragraph / Headings Dropdown */}
           <div className="relative">
-            <button
+            <Button
+              variant="unstyled"
               type="button"
               title="Heading style"
               onClick={() => setShowHeadingMenu(!showHeadingMenu)}
-              className="p-1.5 rounded-lg hover:bg-muted transition-colors flex items-center gap-0.5 font-serif font-bold text-xs"
+              className="p-1.5 rounded-lg hover:bg-muted transition-colors flex items-center gap-0.5 font-sans font-bold text-xs"
             >
               <span>¶</span>
               <ChevronDown size={11} className="text-muted-foreground" />
-            </button>
+            </Button>
             {showHeadingMenu && (
               <div className="absolute left-0 z-50 mt-1 w-32 rounded-xl border border-border bg-white p-1.5 shadow-lg space-y-0.5">
-                <button
+                <Button
+                  variant="unstyled"
                   type="button"
                   onClick={() => {
                     executeCommand('formatBlock', 'p');
@@ -279,8 +306,9 @@ export function RichTextEditor({
                   className="w-full text-left px-2 py-1 rounded text-xs hover:bg-muted"
                 >
                   Paragraph
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="unstyled"
                   type="button"
                   onClick={() => {
                     executeCommand('formatBlock', 'h2');
@@ -289,8 +317,9 @@ export function RichTextEditor({
                   className="w-full text-left px-2 py-1 rounded text-sm font-bold hover:bg-muted"
                 >
                   Heading 1
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="unstyled"
                   type="button"
                   onClick={() => {
                     executeCommand('formatBlock', 'h3');
@@ -299,7 +328,7 @@ export function RichTextEditor({
                   className="w-full text-left px-2 py-1 rounded text-xs font-semibold hover:bg-muted"
                 >
                   Heading 2
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -307,91 +336,101 @@ export function RichTextEditor({
           <span className="mx-1 h-4 w-px bg-border" />
 
           {/* Text Alignment */}
-          <button
+          <Button
+            variant="unstyled"
             type="button"
             title="Align left"
             onClick={() => executeCommand('justifyLeft')}
             className="p-1.5 rounded-lg hover:bg-muted transition-colors"
           >
             <AlignLeft size={15} />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="unstyled"
             type="button"
             title="Align center"
             onClick={() => executeCommand('justifyCenter')}
             className="p-1.5 rounded-lg hover:bg-muted transition-colors"
           >
             <AlignCenter size={15} />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="unstyled"
             type="button"
             title="Align right"
             onClick={() => executeCommand('justifyRight')}
             className="p-1.5 rounded-lg hover:bg-muted transition-colors"
           >
             <AlignRight size={15} />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="unstyled"
             type="button"
             title="Justify"
             onClick={() => executeCommand('justifyFull')}
             className="p-1.5 rounded-lg hover:bg-muted transition-colors"
           >
             <AlignJustify size={15} />
-          </button>
+          </Button>
 
           <span className="mx-1 h-4 w-px bg-border" />
 
           {/* Undo / Redo */}
-          <button
+          <Button
+            variant="unstyled"
             type="button"
             title="Undo"
             onClick={() => executeCommand('undo')}
             className="p-1.5 rounded-lg hover:bg-muted transition-colors"
           >
             <RotateCcw size={15} />
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="unstyled"
             type="button"
             title="Redo"
             onClick={() => executeCommand('redo')}
             className="p-1.5 rounded-lg hover:bg-muted transition-colors"
           >
             <RotateCw size={15} />
-          </button>
+          </Button>
 
           {/* Eraser / Clear format */}
-          <button
+          <Button
+            variant="unstyled"
             type="button"
             title="Clear formatting"
             onClick={() => executeCommand('removeFormat')}
             className="p-1.5 rounded-lg hover:bg-muted transition-colors"
           >
             <Eraser size={15} />
-          </button>
+          </Button>
 
           {/* Highlight / Paint */}
-          <button
+          <Button
+            variant="unstyled"
             type="button"
             title="Highlight text"
             onClick={() => executeCommand('hiliteColor', '#f6d7d9')}
             className="p-1.5 rounded-lg hover:bg-muted transition-colors"
           >
             <Paintbrush size={15} />
-          </button>
+          </Button>
 
           {/* Horizontal line */}
-          <button
+          <Button
+            variant="unstyled"
             type="button"
             title="Horizontal rule"
             onClick={() => executeCommand('insertHorizontalRule')}
             className="p-1.5 rounded-lg hover:bg-muted transition-colors"
           >
             <Minus size={15} />
-          </button>
+          </Button>
 
           {/* Table */}
-          <button
+          <Button
+            variant="unstyled"
             type="button"
             title="Insert table snippet"
             onClick={() => {
@@ -402,12 +441,13 @@ export function RichTextEditor({
             className="p-1.5 rounded-lg hover:bg-muted transition-colors"
           >
             <TableIcon size={15} />
-          </button>
+          </Button>
 
           <span className="mx-1 h-4 w-px bg-border" />
 
           {/* Link */}
-          <button
+          <Button
+            variant="unstyled"
             type="button"
             title="Insert link"
             onClick={() => {
@@ -417,17 +457,18 @@ export function RichTextEditor({
             className="p-1.5 rounded-lg hover:bg-muted transition-colors"
           >
             <Link2 size={15} />
-          </button>
+          </Button>
 
           {/* Fullscreen Toggle */}
-          <button
+          <Button
+            variant="unstyled"
             type="button"
             title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
             onClick={() => setIsFullscreen(!isFullscreen)}
             className="ml-auto p-1.5 rounded-lg hover:bg-muted transition-colors"
           >
             {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-          </button>
+          </Button>
         </div>
 
         {/* Content Editable Area */}
@@ -439,10 +480,10 @@ export function RichTextEditor({
           onKeyUp={updateActiveFormats}
           onMouseUp={updateActiveFormats}
           data-placeholder={placeholder}
-          style={{ minHeight: isFullscreen ? '70vh' : minHeight }}
           className={cn(
             'p-3.5 text-sm text-foreground focus:outline-hidden prose prose-sm max-w-none empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)] empty:before:pointer-events-none overflow-y-auto leading-relaxed',
-            isFullscreen && 'flex-1',
+            isFullscreen ? 'min-h-[70vh] flex-1' : 'min-h-[140px]',
+            contentClassName,
           )}
         />
       </div>

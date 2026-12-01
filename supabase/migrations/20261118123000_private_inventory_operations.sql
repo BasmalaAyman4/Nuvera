@@ -1,0 +1,11 @@
+alter function public.save_purchase(jsonb) set schema private;
+alter function public.receive_purchase(uuid,integer) set schema private;
+alter function public.get_stock_quantities() set schema private;
+grant usage on schema private to authenticated;
+revoke all on function private.save_purchase(jsonb),private.receive_purchase(uuid,integer),private.get_stock_quantities() from public,anon;
+grant execute on function private.save_purchase(jsonb),private.receive_purchase(uuid,integer),private.get_stock_quantities() to authenticated;
+create function public.save_purchase(payload jsonb) returns uuid language sql security invoker set search_path='' as $$ select private.save_purchase(payload); $$;
+create function public.receive_purchase(purchase uuid,expected_revision integer) returns uuid language sql security invoker set search_path='' as $$ select private.receive_purchase(purchase,expected_revision); $$;
+create function public.get_stock_quantities() returns table(variant_id uuid,on_hand bigint,reserved bigint) language sql stable security invoker set search_path='' as $$ select * from private.get_stock_quantities(); $$;
+revoke all on function public.save_purchase(jsonb),public.receive_purchase(uuid,integer),public.get_stock_quantities() from public,anon;
+grant execute on function public.save_purchase(jsonb),public.receive_purchase(uuid,integer),public.get_stock_quantities() to authenticated;

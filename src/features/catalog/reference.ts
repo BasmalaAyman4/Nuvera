@@ -27,4 +27,5 @@ export type Reference = {
   name_ar: string;
   is_active: boolean;
   product_type_id?: string;
+  image_path?: string | null;
 };

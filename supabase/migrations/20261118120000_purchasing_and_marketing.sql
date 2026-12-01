@@ -1,0 +1,91 @@
+create table public.vendors(id uuid primary key default gen_random_uuid(),name text not null check(length(btrim(name)) between 1 and 160),phone text not null default '' check(length(phone)<=40),email text not null default '' check(length(email)<=254),address text not null default '' check(length(address)<=500),is_active boolean not null default true,created_at timestamptz not null default now());
+create table public.purchases(id uuid primary key,vendor_id uuid not null references public.vendors(id),invoice_number text not null check(length(btrim(invoice_number)) between 1 and 100),invoice_date date not null,notes text not null default '' check(length(notes)<=1000),status text not null default 'draft' check(status in ('draft','received')),revision integer not null default 1,created_at timestamptz not null default now(),received_at timestamptz,received_by uuid references auth.users(id),unique(vendor_id,invoice_number));
+create table public.purchase_lines(id uuid primary key default gen_random_uuid(),purchase_id uuid not null references public.purchases(id),variant_id uuid not null references public.product_variants(id),quantity integer not null check(quantity between 1 and 1000000),unit_cost numeric(14,2) not null check(unit_cost>=0 and unit_cost<=100000000),unique(purchase_id,variant_id));
+create table public.inventory_balances(variant_id uuid primary key references public.product_variants(id),on_hand bigint not null default 0 check(on_hand>=0),reserved bigint not null default 0 check(reserved>=0 and reserved<=on_hand),average_cost numeric(20,6) not null default 0 check(average_cost>=0));
+create table public.stock_movements(id uuid primary key default gen_random_uuid(),variant_id uuid not null references public.product_variants(id),purchase_id uuid not null references public.purchases(id),quantity integer not null check(quantity>0),unit_cost numeric(14,2) not null check(unit_cost>=0),created_at timestamptz not null default now(),actor_id uuid not null references auth.users(id),unique(purchase_id,variant_id));
+create index purchases_date_idx on public.purchases(created_at desc);
+create index purchases_receiver_idx on public.purchases(received_by);
+create index purchase_lines_variant_idx on public.purchase_lines(variant_id);
+create index stock_movements_variant_idx on public.stock_movements(variant_id,created_at desc);
+create index stock_movements_actor_idx on public.stock_movements(actor_id);
+alter table public.vendors enable row level security;
+alter table public.purchases enable row level security;
+alter table public.purchase_lines enable row level security;
+alter table public.inventory_balances enable row level security;
+alter table public.stock_movements enable row level security;
+revoke all on public.vendors,public.purchases,public.purchase_lines,public.inventory_balances,public.stock_movements from anon,authenticated;
+grant select on public.vendors,public.purchases,public.purchase_lines,public.inventory_balances,public.stock_movements to authenticated;
+grant insert,update on public.vendors to authenticated;
+create policy vendor_read on public.vendors for select to authenticated using((select public.has_permission('purchases.view')) or (select public.has_permission('purchases.create')));
+create policy vendor_insert on public.vendors for insert to authenticated with check((select public.has_permission('purchases.create')));
+create policy vendor_update on public.vendors for update to authenticated using((select public.has_permission('purchases.create'))) with check((select public.has_permission('purchases.create')));
+create policy purchase_read on public.purchases for select to authenticated using((select public.has_permission('purchases.view')) or (select public.has_permission('purchases.create')) or (select public.has_permission('purchases.receive')));
+create policy purchase_lines_read on public.purchase_lines for select to authenticated using((select public.has_permission('purchases.view')) or (select public.has_permission('purchases.create')) or (select public.has_permission('purchases.receive')));
+create policy balances_read on public.inventory_balances for select to authenticated using((select public.has_permission('inventory.view')) or (select public.has_permission('purchases.view')));
+create policy movements_read on public.stock_movements for select to authenticated using((select public.has_permission('inventory.view')) or (select public.has_permission('purchases.view')));
+create trigger audit_change after insert or update on public.vendors for each row execute function private.audit_reference_change();
+create trigger audit_change after insert or update on public.purchases for each row execute function private.audit_reference_change();
+-- RPCs alone own stock mutation. Every entry verifies live staff permissions.
+create function public.save_purchase(payload jsonb) returns uuid language plpgsql security definer set search_path='' as $$
+declare pid uuid:=(payload->>'id')::uuid; existing public.purchases; line jsonb;
+begin
+ if auth.uid() is null or not public.has_permission('purchases.create') then raise exception 'Permission denied'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(pid::text,10));
+ select * into existing from public.purchases where id=pid for update;
+ if found then
+  if existing.status<>'draft' then raise exception 'Received invoices cannot be edited'; end if;
+  if existing.revision<>(payload->>'revision')::integer then raise exception 'Invoice changed. Reload before editing'; end if;
+ end if;
+ if not exists(select 1 from public.vendors where id=(payload->>'vendor_id')::uuid and is_active) then raise exception 'Select an active vendor'; end if;
+ if jsonb_typeof(payload->'lines') is distinct from 'array' or jsonb_array_length(payload->'lines') not between 1 and 100 then raise exception 'Add 1 to 100 invoice lines'; end if;
+ insert into public.purchases(id,vendor_id,invoice_number,invoice_date,notes) values(pid,(payload->>'vendor_id')::uuid,btrim(payload->>'invoice_number'),(payload->>'invoice_date')::date,coalesce(payload->>'notes','')) on conflict(id) do update set vendor_id=excluded.vendor_id,invoice_number=excluded.invoice_number,invoice_date=excluded.invoice_date,notes=excluded.notes,revision=public.purchases.revision+1;
+ delete from public.purchase_lines where purchase_id=pid;
+ for line in select value from jsonb_array_elements(payload->'lines') loop
+  if not exists(select 1 from public.product_variants where id=(line->>'variant_id')::uuid and is_active) then raise exception 'Select active product variants'; end if;
+  insert into public.purchase_lines(purchase_id,variant_id,quantity,unit_cost) values(pid,(line->>'variant_id')::uuid,(line->>'quantity')::integer,(line->>'unit_cost')::numeric);
+ end loop;
+ return pid;
+end; $$;
+create function public.receive_purchase(purchase uuid, expected_revision integer) returns uuid language plpgsql security definer set search_path='' as $$
+declare invoice public.purchases; line public.purchase_lines; balance public.inventory_balances;
+begin
+ if auth.uid() is null or not public.has_permission('purchases.receive') then raise exception 'Permission denied'; end if;
+ select * into invoice from public.purchases where id=purchase for update;
+ if not found then raise exception 'Invoice not found'; end if;
+ if invoice.status='received' then return invoice.id; end if;
+ if invoice.revision<>expected_revision then raise exception 'Invoice changed. Reload before receiving'; end if;
+ if not exists(select 1 from public.purchase_lines where purchase_id=purchase) then raise exception 'Empty invoice'; end if;
+ for line in select * from public.purchase_lines where purchase_id=purchase order by variant_id loop
+  insert into public.inventory_balances(variant_id) values(line.variant_id) on conflict do nothing;
+  select * into balance from public.inventory_balances where variant_id=line.variant_id for update;
+  update public.inventory_balances set average_cost=round((balance.on_hand*balance.average_cost+line.quantity*line.unit_cost)/(balance.on_hand+line.quantity),6),on_hand=balance.on_hand+line.quantity where variant_id=line.variant_id;
+  insert into public.stock_movements(variant_id,purchase_id,quantity,unit_cost,actor_id) values(line.variant_id,purchase,line.quantity,line.unit_cost,auth.uid());
+ end loop;
+ update public.purchases set status='received',received_at=now(),received_by=auth.uid(),revision=revision+1 where id=purchase;
+ return purchase;
+end; $$;
+revoke all on function public.save_purchase(jsonb),public.receive_purchase(uuid,integer) from public,anon;
+grant execute on function public.save_purchase(jsonb),public.receive_purchase(uuid,integer) to authenticated;
+create table public.discounts(id uuid primary key default gen_random_uuid(),name text not null default '' check(length(btrim(name)) between 0 and 160),brand_id uuid references public.brands(id),product_id uuid references public.products(id),product_type_id uuid references public.product_types(id),percent numeric(5,2) not null check(percent>0 and percent<=100),starts_at timestamptz not null,ends_at timestamptz not null,is_active boolean not null default true,check(ends_at>starts_at),check(num_nonnulls(brand_id, product_id, product_type_id) = 1));
+create index discounts_brand_idx on public.discounts(brand_id);
+create index discounts_product_idx on public.discounts(product_id);
+create index discounts_product_type_idx on public.discounts(product_type_id);
+create table public.shipping_offers(id uuid primary key default gen_random_uuid(),name text not null check(length(btrim(name)) between 1 and 160),minimum_subtotal numeric(14,2) not null check(minimum_subtotal>=0),discount_amount numeric(14,2) not null check(discount_amount>=0),free_shipping boolean not null default false,starts_at timestamptz not null,ends_at timestamptz not null,is_active boolean not null default false,check(ends_at>starts_at),check(free_shipping or discount_amount>0));
+create table public.point_options(id uuid primary key default gen_random_uuid(),singleton boolean not null default true unique check(singleton),conversion_value numeric(12,4) not null check(conversion_value>0),expiration_days integer not null check(expiration_days between 1 and 3650),max_deductible_value numeric(12,2) not null check(max_deductible_value>0),profile_points integer not null check(profile_points between 0 and 1000000),points_per_egp numeric(12,4) not null check(points_per_egp>=0),is_active boolean not null default false);
+alter table public.discounts enable row level security;
+alter table public.shipping_offers enable row level security;
+alter table public.point_options enable row level security;
+revoke all on public.discounts,public.shipping_offers,public.point_options from anon,authenticated;
+grant select,insert,update on public.discounts,public.shipping_offers,public.point_options to authenticated;
+create policy discounts_read on public.discounts for select to authenticated using((select public.has_permission('discounts.manage')));
+create policy discounts_create on public.discounts for insert to authenticated with check((select public.has_permission('discounts.manage')));
+create policy discounts_update on public.discounts for update to authenticated using((select public.has_permission('discounts.manage'))) with check((select public.has_permission('discounts.manage')));
+create policy shipping_read on public.shipping_offers for select to authenticated using((select public.has_permission('discounts.manage')));
+create policy shipping_create on public.shipping_offers for insert to authenticated with check((select public.has_permission('discounts.manage')));
+create policy shipping_update on public.shipping_offers for update to authenticated using((select public.has_permission('discounts.manage'))) with check((select public.has_permission('discounts.manage')));
+create policy points_read on public.point_options for select to authenticated using((select public.has_permission('settings.manage')));
+create policy points_create on public.point_options for insert to authenticated with check((select public.has_permission('settings.manage')));
+create policy points_update on public.point_options for update to authenticated using((select public.has_permission('settings.manage'))) with check((select public.has_permission('settings.manage')));
+create trigger audit_change after insert or update on public.discounts for each row execute function private.audit_reference_change();
+create trigger audit_change after insert or update on public.shipping_offers for each row execute function private.audit_reference_change();
+create trigger audit_change after insert or update on public.point_options for each row execute function private.audit_reference_change();

@@ -7,7 +7,10 @@
     "shop": "Explore the collection",
     "collection": "The collection",
     "empty": "Good things are on their way.",
-    "emptyDescription": "We’re getting our collection ready. Check back soon to discover your next daily favourite.",
+    "emptyDescription": "We're getting our collection ready. Check back soon to discover your next daily favourite.",
+    "filterEmpty": "No products found for this selection.",
+    "filterEmptyDescription": "Try browsing the full collection instead.",
+    "browseAll": "Browse all products",
     "skin": "Skin care",
     "hair": "Hair care",
     "body": "Body & beauty",
@@ -16,6 +19,35 @@
     "footer": "A little care, every day.",
     "language": "العربية",
     "home": "Home",
-    "back": "Back to home"
+    "back": "Back to home",
+    "heroDescription": "A little moment for your skin. Explore everyday skincare, from your first drop of serum to your last layer of moisture.",
+    "discoverRitual": "Find your ritual",
+    "heroNote": "Thoughtful skincare. A routine that feels like you.",
+    "heroCollection": "THE SKINCARE EDIT · THE ORDINARY",
+    "featured": {
+      "eyebrow": "Featured collection",
+      "title": "Gentle by Nature, Effective by Science",
+      "viewAll": "View all",
+      "cleansers": {
+        "title": "Purify & Balance",
+        "description": "Clarify and refresh your skin with botanical actives.",
+        "cta": "Shop cleansers"
+      },
+      "serums": {
+        "title": "Hydrate & Glow",
+        "description": "Deep hydration for a plump, radiant complexion.",
+        "cta": "Shop serums"
+      },
+      "moisturizers": {
+        "title": "Nourish & Repair",
+        "description": "Restore and strengthen for healthy, glowing skin.",
+        "cta": "Shop moisturizers"
+      },
+      "treatments": {
+        "title": "Treat & Transform",
+        "description": "Target concerns and reveal your best skin.",
+        "cta": "Shop treatments"
+      }
+    }
   }
 }

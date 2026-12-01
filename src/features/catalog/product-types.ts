@@ -1,9 +1,5 @@
-export interface ProductImage {
-  id: string;
-  url: string;
-  name: string;
-  isPrimary?: boolean;
-}
+import type { ImagePreview } from '@/types/media';
+export type ProductImage = ImagePreview;
 
 export interface ProductVariantItem {
   id: string;
@@ -18,6 +14,9 @@ export interface ProductVariantItem {
 }
 
 export interface ProductItem {
+  revision?: number;
+  cover_image_id?: string;
+  published?: boolean;
   id: number | string;
   name_en: string;
   name_ar: string;

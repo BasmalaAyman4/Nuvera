@@ -72,7 +72,7 @@ export default async function Page() {
           <span className="text-[11px] font-semibold tracking-wider text-primary uppercase">
             Store Studio Overview
           </span>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground font-serif mt-1">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground font-sans mt-1">
             Welcome back, {staff.display_name}.
           </h1>
           <p className="text-xs text-muted-foreground mt-1">
@@ -91,7 +91,8 @@ export default async function Page() {
               variant="outline"
               className="rounded-xl border-border text-xs font-semibold text-foreground hover:bg-muted px-4 py-2.5"
             >
-              Storefront <ExternalLink size={14} className="ml-1 text-muted-foreground" />
+              Storefront{' '}
+              <ExternalLink size={14} className="ml-1 text-muted-foreground" />
             </Button>
           </Link>
         </div>
@@ -148,11 +149,12 @@ export default async function Page() {
                 className="h-7 w-7 rounded-full object-contain bg-white/20 p-0.5"
               />
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-xs px-3 py-1 text-xs font-semibold tracking-wider text-cream uppercase">
-                <Sparkles size={13} className="text-peach" /> Golura Product Studio
+                <Sparkles size={13} className="text-peach" /> Golura Product
+                Studio
               </span>
             </div>
 
-            <h2 className="mt-5 text-3xl sm:text-4xl font-serif font-medium leading-tight text-cream">
+            <h2 className="mt-5 text-3xl sm:text-4xl font-sans font-medium leading-tight text-cream">
               A premium, curated collection starts with clean foundations.
             </h2>
 
@@ -182,7 +184,7 @@ export default async function Page() {
         {/* Right Checklist Card */}
         <section className="rounded-3xl border border-border bg-white p-7 shadow-2xs flex flex-col justify-between">
           <div>
-            <h2 className="text-base font-bold text-foreground tracking-tight font-serif">
+            <h2 className="text-base font-bold text-foreground tracking-tight font-sans">
               Storefront & System Readiness
             </h2>
             <p className="text-xs text-muted-foreground mt-1">
@@ -208,7 +210,10 @@ export default async function Page() {
                   active: true,
                 },
               ].map((item) => (
-                <div key={item.label} className="flex items-center gap-3 text-xs">
+                <div
+                  key={item.label}
+                  className="flex items-center gap-3 text-xs"
+                >
                   <span className="rounded-full bg-primary/10 text-primary p-1 border border-primary/20">
                     <CheckCircle2 size={14} />
                   </span>

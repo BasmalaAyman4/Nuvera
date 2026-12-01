@@ -1,2 +1,0 @@
--- Intentionally empty. No demo catalog, stock, orders or credentials in live data.
--- Roles and permissions are deterministic reference data in the migration.

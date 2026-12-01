@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import { useId, useState, useRef, useEffect } from 'react';
 import { ChevronDown, ChevronUp, Search, Check, X } from 'lucide-react';
@@ -78,12 +79,14 @@ export function SearchableSelect({
           htmlFor={id}
           className="block text-sm font-medium text-foreground"
         >
-          {label} {required && <span className="text-primary font-bold">*</span>}
+          {label}{' '}
+          {required && <span className="text-primary font-bold">*</span>}
         </label>
       )}
 
       {/* Trigger button */}
-      <button
+      <Button
+        variant="unstyled"
         id={id}
         type="button"
         disabled={disabled}
@@ -98,7 +101,8 @@ export function SearchableSelect({
           open
             ? 'border-primary ring-2 ring-primary/20'
             : 'border-border hover:border-primary/50',
-          disabled && 'bg-muted text-muted-foreground cursor-not-allowed border-border',
+          disabled &&
+            'bg-muted text-muted-foreground cursor-not-allowed border-border',
           error && 'border-rose-400 ring-1 ring-rose-200',
         )}
         aria-expanded={open}
@@ -107,7 +111,9 @@ export function SearchableSelect({
         <span
           className={cn(
             'truncate',
-            selectedOption ? 'text-foreground font-medium' : 'text-muted-foreground',
+            selectedOption
+              ? 'text-foreground font-medium'
+              : 'text-muted-foreground',
           )}
         >
           {selectedOption ? selectedOption.label : placeholder}
@@ -129,7 +135,7 @@ export function SearchableSelect({
           )}
           {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </div>
-      </button>
+      </Button>
 
       {error && <p className="text-xs text-rose-500 mt-1">{error}</p>}
 
@@ -139,7 +145,10 @@ export function SearchableSelect({
           {/* Search box inside the menu */}
           <div className="relative mb-2">
             <div className="flex items-center rounded-xl bg-muted px-3 py-2 text-muted-foreground focus-within:bg-muted/80 focus-within:ring-1 focus-within:ring-primary/40">
-              <Search size={15} className="mr-2 text-muted-foreground shrink-0" />
+              <Search
+                size={15}
+                className="mr-2 text-muted-foreground shrink-0"
+              />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -149,13 +158,14 @@ export function SearchableSelect({
                 className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden"
               />
               {search && (
-                <button
+                <Button
+                  variant="unstyled"
                   type="button"
                   onClick={() => setSearch('')}
                   className="text-muted-foreground hover:text-foreground p-0.5"
                 >
                   <X size={13} />
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -173,7 +183,8 @@ export function SearchableSelect({
               filtered.map((option) => {
                 const isSelected = option.value === value;
                 return (
-                  <button
+                  <Button
+                    variant="unstyled"
                     key={option.value}
                     type="button"
                     onClick={() => {
@@ -193,7 +204,7 @@ export function SearchableSelect({
                     {isSelected && (
                       <Check size={16} className="text-primary shrink-0 ml-2" />
                     )}
-                  </button>
+                  </Button>
                 );
               })
             )}
@@ -286,12 +297,14 @@ export function MultiSelect({
           htmlFor={id}
           className="block text-sm font-medium text-foreground"
         >
-          {label} {required && <span className="text-primary font-bold">*</span>}
+          {label}{' '}
+          {required && <span className="text-primary font-bold">*</span>}
         </label>
       )}
 
       {/* Trigger button */}
-      <button
+      <Button
+        variant="unstyled"
         id={id}
         type="button"
         disabled={disabled}
@@ -306,7 +319,8 @@ export function MultiSelect({
           open
             ? 'border-primary ring-2 ring-primary/20'
             : 'border-border hover:border-primary/50',
-          disabled && 'bg-muted text-muted-foreground cursor-not-allowed border-border',
+          disabled &&
+            'bg-muted text-muted-foreground cursor-not-allowed border-border',
           error && 'border-rose-400 ring-1 ring-rose-200',
         )}
         aria-expanded={open}
@@ -348,7 +362,7 @@ export function MultiSelect({
           )}
           {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </div>
-      </button>
+      </Button>
 
       {error && <p className="text-xs text-rose-500 mt-1">{error}</p>}
 
@@ -358,7 +372,10 @@ export function MultiSelect({
           {/* Search box inside the dropdown menu (matching Image 3) */}
           <div className="relative mb-2">
             <div className="flex items-center rounded-xl bg-muted px-3 py-2 text-muted-foreground focus-within:bg-muted/80 focus-within:ring-1 focus-within:ring-primary/40">
-              <Search size={15} className="mr-2 text-muted-foreground shrink-0" />
+              <Search
+                size={15}
+                className="mr-2 text-muted-foreground shrink-0"
+              />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -368,13 +385,14 @@ export function MultiSelect({
                 className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden"
               />
               {search && (
-                <button
+                <Button
+                  variant="unstyled"
                   type="button"
                   onClick={() => setSearch('')}
                   className="text-muted-foreground hover:text-foreground p-0.5"
                 >
                   <X size={13} />
-                </button>
+                </Button>
               )}
             </div>
           </div>

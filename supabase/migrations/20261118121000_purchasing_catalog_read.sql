@@ -1,0 +1,2 @@
+create policy "Operations product lookup" on public.products for select to authenticated using((select public.has_permission('purchases.view')) or (select public.has_permission('inventory.view')) or (select public.has_permission('discounts.manage')));
+create policy "Operations variant lookup" on public.product_variants for select to authenticated using((select public.has_permission('purchases.view')) or (select public.has_permission('inventory.view')));

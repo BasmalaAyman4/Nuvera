@@ -1,19 +1,14 @@
-import { Plus_Jakarta_Sans, Cairo, Playfair_Display } from 'next/font/google';
+import { Plus_Jakarta_Sans, Cairo } from 'next/font/google';
 
+// Next downloads these at build time and serves them from this app.
 export const fontSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  variable: '--font-sans',
+  variable: '--font-jakarta',
   display: 'swap',
 });
-
 export const fontArabic = Cairo({
-  subsets: ['arabic', 'latin'],
-  variable: '--font-arabic',
+  subsets: ['arabic'],
+  variable: '--font-cairo',
   display: 'swap',
-});
-
-export const fontSerif = Playfair_Display({
-  subsets: ['latin'],
-  variable: '--font-serif',
-  display: 'swap',
+  preload: false,
 });
